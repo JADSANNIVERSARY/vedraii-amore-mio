@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caccia al Cuore - Special Edition</title>
+    <style>
+        body { 
+            margin: 0; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center; 
+            overflow: hidden; 
+            background-color: #222;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        #ui { 
+            font-size: 24px; 
+            padding: 15px; 
+            color: #fff; 
+            font-weight: bold; 
+            background: rgba(0, 0, 0, 0.7);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 10;
+        }
+
+        #game-box { 
+            width: 100vw; 
+            height: 85vh; 
+            position: relative; 
+            /* Carica l'immagine di Hunter x Hunter direttamente dalla tua cartella locale */
+            background: url('hunter.jpg') center/cover no-repeat;
+        }
+
+        .heart { 
+            position: absolute; 
+            font-size: 70px; 
+            cursor: pointer; 
+            z-index: 5;
+            animation: pop 0.15s ease-out;
+            line-height: 1;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.5); }
+            100% { transform: scale(1); }
+        }
+
+        .screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 20;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .screen h1 {
+            font-size: 32px;
+            margin-bottom: 20px;
+        }
+
+        .btn-red {
+            background-color: #d63031;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(214, 48, 49, 0.4);
+            transition: transform 0.2s;
+        }
+        
+        .btn-red:hover {
+            transform: scale(1.1);
+        }
+
+        #final-screen {
+            /* Carica l'immagine locale di Roma inserita nella stessa cartella */
+            background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('roma.jpeg') center/cover no-repeat;
+        }
+
+        .post-it {
+            background: #fff785;
+            color: #333;
+            padding: 25px;
+            width: 280px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 4px;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.3);
+            transform: rotate(-3deg);
+            margin-top: 30px;
+            position: relative;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .arrow-cupid {
+            font-size: 40px;
+            position: absolute;
+            top: -30px;
+            left: -30px;
+            animation: fly 1.5s infinite ease-in-out;
+        }
+
+        @keyframes fly {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(15px, -15px) rotate(5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        Livello: <span id="level-txt">1</span> | Obiettivo: <span id="score">0</span>/14 | Tempo: <span id="timer">30</span>s
+    </div>
+    
+    <div id="game-box"></div>
+    
+    <div id="next-level-screen" class="screen">
+        <h1>Bravo, ora ti tocca passare al livello successivo</h1>
+        <button class="btn-red" onclick="startLevel2()">Clicca qui!</button>
+    </div>
+
+    <div id="final-screen" class="screen">
+        <h1 style="text-shadow: 2px 2px 8px rgba(0,0,0,0.9); font-size: 45px;">Hai vinto Amore Mio! ❤️</h1>
+        
+        <div class="post-it">
+            <div class="arrow-cupid">💘</div>
+            Quando vieni a Padova, ti offro il Budino alla Budineria di Torreglia! 🍮
+        </div>
+    </div>
+
+    <script>
+        let score = 0;
+        let timeLeft = 30;
+        let currentLevel = 1;
+        let gameTimer;
+        let spawnInterval;
+        let currentEmoji = '❤️‍🔥';
+        let despawnTime = 1500; 
+
+        const gameBox = document.getElementById('game-box');
+        const scoreDisplay = document.getElementById('score');
+        const timerDisplay = document.getElementById('timer');
+        const levelDisplay = document.getElementById('level-txt');
+        const nextScreen = document.getElementById('next-level-screen');
+        const finalScreen = document.getElementById('final-screen');
+
+        function initGame() {
+            score = 0;
+            scoreDisplay.innerText = score;
+            clearInterval(gameTimer);
+            clearInterval(spawnInterval);
+            gameBox.innerHTML = '';
+            
+            let spawnSpeed = currentLevel === 1 ? 800 : 600; 
+            spawnInterval = setInterval(spawnHeart, spawnSpeed);
+
+            gameTimer = setInterval(() => {
+                timeLeft--;
+                timerDisplay.innerText = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(gameTimer);
+                    clearInterval(spawnInterval);
+                    gameBox.innerHTML = '';
+                    alert("Tempo scaduto! Ricarica la pagina per riprovare.");
+                }
+            }, 1000);
+        }
+
+        function spawnHeart() {
+            if (score >= 14 || timeLeft <= 0) return;
+            
+            const heart = document.createElement('div');
+            heart.className = 'heart';
+            heart.innerHTML = currentEmoji;
+            
+            const maxX = window.innerWidth - 100;
+            const maxY = gameBox.clientHeight - 100;
+            heart.style.left = Math.max(10, Math.random() * maxX) + 'px';
+            heart.style.top = Math.max(10, Math.random() * maxY) + 'px';
+            
+            const handleHit = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                if (heart.parentNode) {
+                    heart.remove();
+                    score++;
+                    scoreDisplay.innerText = score;
+                    
+                    if (score >= 14) {
+                        handleLevelComplete();
+                    }
+                }
+            };
+
+            heart.addEventListener('pointerdown', handleHit);
+            
+            gameBox.appendChild(heart);
+            
+            setTimeout(() => { 
+                if(heart.parentNode) heart.remove(); 
+            }, despawnTime);
+        }
+
+        function handleLevelComplete() {
+            clearInterval(gameTimer);
+            clearInterval(spawnInterval);
+            gameBox.innerHTML = '';
+
+            if (currentLevel === 1) {
+                nextScreen.style.display = 'flex';
+            } else {
+                document.getElementById('ui').style.display = 'none';
+                finalScreen.style.display = 'flex';
+            }
+        }
+
+        function startLevel2() {
+            nextScreen.style.display = 'none';
+            currentLevel = 2;
+            currentEmoji = '💚';
+            timeLeft = 120; 
+            despawnTime = 1000; 
+            levelDisplay.innerText = "2";
+            timerDisplay.innerText = timeLeft;
+            initGame();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
